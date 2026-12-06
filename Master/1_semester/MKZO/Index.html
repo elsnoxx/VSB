@@ -1,0 +1,245 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    úvode
+
+    cílem projektu bylo vytvorit zabezpeceni sip trunk mezi dvemi ustredanmi asterix s vyuzitim TLS pro sifrovanou
+    signalizaci a SRTP pro sifrovani medii. Overeni problehlo pomoci dvou klinetu pripojenych ke svym PBX. A komunikace
+    mezi Asterix PBX probiha pres port 5061/TLS.
+
+    Topologie
+
+    Byly vytvoreny dva linuxove debian servery kde se nachazeli pobocky Asterix PBX. A nasledne dva klineti kteri se k nim pripoji za pomoci MicroSP na dvou Windows stanicich.
+
+    Spojeni porbelho za SIP signalizace TLS a medii pres SRTP. Port pro komunikaci byl urcen na 5061/TLS.
+
+    Instalace Asterix PBX
+
+    Instalace proběhla z oficiálního zdrojového kódu Asterisk 22.
+
+    1. Instalace zavislosti a asterixu
+    apt update
+    apt install build-essential libssl-dev libxml2-dev libjansson-dev uuid-dev libedit-dev libsrtp2-dev pkg-config wget tar -y
+    cd /usr/src
+    wget https://downloads.asterisk.org/pub/telephony/asterisk/asterisk-24-current.tar.gz
+    tar xvf asterisk-24-current.tar.gz
+    cd asterisk-24*/
+    contrib/scripts/install_prereq install
+    ./configure
+    
+    nastaveni Asterix PBX za uceli TLS a SRTP
+    make menuselect 
+    menuselect/menuselect --enable res_pjsip --enable res_srtp menuselect.makeopts
+
+    Kompilace Asterix PBX po nastaveni TLS a SRTP
+
+    make -j4
+    make install
+
+    make samples
+    kontola jestli se vytvorila konfiguracni soubor
+    ls /etc/asterisk/pjsip.conf
+
+    make config
+
+    systemctl enable asterisk
+    systemctl start asterisk
+    
+
+    
+
+
+    vytvorani klicu a uzivatele pro Asterix PBX
+
+    mkdir -p /etc/asterisk/keys
+    cd /etc/asterisk/keys
+    useradd -r -d /var/lib/asterisk -s /usr/sbin/nologin asterisk
+    echo 'AST_USER="asterisk"' >> /etc/default/asterisk
+    echo 'AST_GROUP="asterisk"' >> /etc/default/asterisk
+
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout pbxa.key -out pbxa.crt -days 3650 -subj "/C=CZ/ST=CZ/L=Home/O=PBX/OU=PBXA/CN=pbx-a"
+    chmod 600 pbxa.key
+    chown asterisk:asterisk pbxa.*
+
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout pbxb.key -out pbxb.crt -days 3650 -subj "/C=CZ/ST=CZ/L=Home/O=PBX/OU=PBXB/CN=pbx-b"
+    chmod 600 pbxb.key
+    chown asterisk:asterisk pbxb.*
+
+
+    presunuti klicu na protejsi servery
+
+    Z PBX A → PBX B:
+
+    scp /etc/asterisk/keys/pbxa.crt rficek@192.168.245.6:/home/rficek/certs
+    mv /home/rficek/certs/pbxa.crt /etc/asterisk/keys/
+    chown asterisk:asterisk /etc/asterisk/keys/pbxa.crt
+    chmod 644 /etc/asterisk/keys/pbxa.crt
+
+    Z PBX B → PBX A:
+
+    scp /etc/asterisk/keys/pbxb.crt rficek@192.168.245.5:/home/rficek/certs
+    mv /home/rficek/certs/pbxb.crt /etc/asterisk/keys/
+    chown asterisk:asterisk /etc/asterisk/keys/pbxb.crt
+    chmod 644 /etc/asterisk/keys/pbxb.crt
+
+    Nastavení práv:
+
+    sudo chown asterisk:asterisk /etc/asterisk/keys/*.crt
+    sudo chmod 644 /etc/asterisk/keys/*.crt
+
+    Konfigurace PJSIP (TLS + trunk)
+    1) TLS transport
+
+    PBX A – /etc/asterisk/pjsip.conf
+
+    [transport-tls]
+    type=transport
+    protocol=tls
+    bind=192.168.245.6:5061
+    method=tlsv1_2
+    cert_file=/etc/asterisk/keys/pbxa.crt
+    priv_key_file=/etc/asterisk/keys/pbxa.key
+    verify_client=no
+    require_client_cert=no
+
+    PBX B – /etc/asterisk/pjsip.conf
+
+    [transport-tls]
+    type=transport
+    protocol=tls
+    bind=192.168.245.5:5061
+    method=tlsv1_2
+    cert_file=/etc/asterisk/keys/pbxb.crt
+    priv_key_file=/etc/asterisk/keys/pbxb.key
+    verify_client=no
+    require_client_cert=no
+
+    2) Konfigurace trunků
+
+PBX A → PBX B
+[pbxb-trunk]
+type=endpoint
+transport=transport-tls
+context=from-internal
+aors=pbxb-aor
+outbound_auth=pbxb-auth
+media_encryption=sdes
+direct_media=no
+
+[pbxb-aor]
+type=aor
+contact=sip:192.168.245.6:5061
+
+[pbxb-auth]
+type=auth
+auth_type=userpass
+username=pbxa
+password=1234
+
+[pbxb-identify]
+type=identify
+endpoint=pbxb-trunk
+match=192.168.245.6
+
+
+PBX B → PBX A
+
+[pbxa-trunk]
+type=endpoint
+transport=transport-tls
+context=from-internal
+aors=pbxa-aor
+outbound_auth=pbxa-auth
+media_encryption=sdes
+direct_media=no
+
+[pbxa-aor]
+type=aor
+contact=sip:192.168.245.5:5061
+
+[pbxa-auth]
+type=auth
+auth_type=userpass
+username=pbxb
+password=1234
+
+[pbxa-identify]
+type=identify
+endpoint=pbxa-trunk
+match=192.168.245.5
+
+3) Restart Asterisku
+systemctl restart asterisk
+asterisk -rx "pjsip reload"
+
+vytvoreni uzivatelu
+
+PBXA:
+[transport-udp]
+type=transport
+protocol=udp
+bind=192.168.245.5:5060
+
+[1001]
+type=endpoint
+transport=transport-udp
+context=from-internal
+disallow=all
+allow=ulaw,alaw
+auth=1001
+aors=1001
+
+[1001]
+type=auth
+auth_type=userpass
+username=1001
+password=1234
+
+[1001]
+type=aor
+max_contacts=1
+
+PBXB:
+
+[transport-udp]
+type=transport
+protocol=udp
+bind=192.168.245.6:5060
+
+[2001]
+type=endpoint
+transport=transport-udp
+context=from-internal
+disallow=all
+allow=ulaw,alaw
+auth=2001
+aors=2001
+
+[2001]
+type=auth
+auth_type=userpass
+username=2001
+password=1234
+
+[2001]
+type=aor
+max_contacts=1
+
+
+Ověření funkčnosti
+Po restartu Asterisku byly zkontrolovány všechny části šifrované komunikace.
+
+Za pomoci příkazů
+asterisk -rx "pjsip show endpoints"
+asterisk -rx "pjsip show transport transport-tls"
+asterisk -rx "pjsip reload"
+asterisk -rx "dialplan show from-internal"
+</body>
+
+</html>
