@@ -8,6 +8,6 @@ My studies covered two fields:
 
 Master projcts
 [KB projekt](Master/1_semester/KB/index.html)
-[MKZO projekt](Master/1_semester/MKZO/index.html)
+[MKZO projekt](Master/1_semester/MKZO/Index.html)
 
 This repository is an archive of my academic work and learning journey.
