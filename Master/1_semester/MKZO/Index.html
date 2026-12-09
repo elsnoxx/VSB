@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="cs">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bezpečná komunikace mezi Asterisk PBX pomocí TLS a SRTP</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <header class="hero">
         <div class="hero-content">
@@ -25,41 +27,50 @@
             <a href="#pjsip">PJSIP</a>
             <a href="#uzivatele">Uživatelé</a>
             <a href="#overeni">Ověření</a>
+            <a href="#microsip">Nastavení MicroSIP</a>
+            <a href="#overeni-tls">Ověření TLS komunikace</a>
             <a href="#zaver">Závěr</a>
         </nav>
 
         <main>
-        <!-- ÚVOD -->
-        <section>
-            <h2 id="uvod">Úvod do projektu</h2>
-            <p>Cílem projektu bylo vytvořit bezpečené spojení SIP trunk mezi dvěmi ústřednami Asterisk s využitím TLS pro šifrovanou signalizaci a SRTP pro šifrování médií. Ověření funkčnosti proběhlo pomocí dvou klientů připojených ke svým PBX. Komunikace mezi Asterisk PBX probíhá přes port 5061/TLS.</p>
-        </section>
+            <!-- ÚVOD -->
+            <section>
+                <h2 id="uvod">Úvod do projektu</h2>
+                <p>Cílem projektu bylo vytvořit bezpečené spojení SIP trunk mezi dvěmi ústřednami Asterisk s využitím
+                    TLS pro šifrovanou signalizaci a SRTP pro šifrování médií. Ověření funkčnosti proběhlo pomocí dvou
+                    klientů připojených ke svým PBX. Komunikace mezi Asterisk PBX probíhá přes port 5061/TLS.</p>
+            </section>
 
-        <!-- TOPOLOGIE -->
-        <section>
-            <h2 id="topologie">Topologie sítě</h2>
-            <p>Byly vytvořeny dva linuxové Debian servery, kde se nacházely pobočky Asterisk PBX: <strong>PBX A</strong> (192.168.245.5) a <strong>PBX B</strong> (192.168.245.6). Oba servery běží na domácím stroji s IP adresou 192.168.245.1. Následně dva klienti se k nim připojili pomocí MicroSIP na dvou Windows stanicích: <strong>Klient A</strong> (192.168.245.1, odkud volám) a <strong>Klient B</strong> (192.168.245.7).</p>
-            <p>Spojení probíhalo prostřednictvím SIP signalizace TLS a médií přes SRTP. Port pro komunikaci byl určen na <strong>5061/TLS</strong>.</p>
-            
-            <div class="gallery gallery-two">
-                <figure>
-                    <img src="img/PBXA_Asterix.png" alt="PBXA Asterisk verze">
-                    <figcaption>PBX A - Verze Asterisk</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/PBXB_Asterix.png" alt="PBXB Asterisk verze">
-                    <figcaption>PBX B - Verze Asterisk</figcaption>
-                </figure>
-            </div>
-        </section>
+            <!-- TOPOLOGIE -->
+            <section>
+                <h2 id="topologie">Topologie sítě</h2>
+                <p>Byly vytvořeny dva linuxové Debian servery, kde se nacházely pobočky Asterisk PBX: <strong>PBX
+                        A</strong> (192.168.245.5) a <strong>PBX B</strong> (192.168.245.6). Oba servery běží na domácím
+                    stroji s IP adresou 192.168.245.1. Následně dva klienti se k nim připojili pomocí MicroSIP na dvou
+                    Windows stanicích: <strong>Klient A</strong> (192.168.245.1, odkud volám) a <strong>Klient
+                        B</strong> (192.168.245.7).</p>
+                <p>Spojení probíhalo prostřednictvím SIP signalizace TLS a médií přes SRTP. Port pro komunikaci byl
+                    určen na <strong>5061/TLS</strong>.</p>
 
-        <!-- INSTALACE ASTERISK -->
-        <section>
-            <h2 id="instalace">Instalace Asterisk PBX</h2>
-            <p>Instalace proběhla z oficiálního zdrojového kódu Asterisk 22.</p>
-            
-            <h3>1. Instalace závislostí a Asterisk</h3>
-            <code>apt update <br>
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/PBXA_Asterix.png" alt="PBXA Asterisk verze">
+                        <figcaption>PBX A - Verze Asterisk</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_Asterix.png" alt="PBXB Asterisk verze">
+                        <figcaption>PBX B - Verze Asterisk</figcaption>
+                    </figure>
+                </div>
+            </section>
+
+            <!-- INSTALACE ASTERISK -->
+            <section>
+                <h2 id="instalace">Instalace Asterisk PBX</h2>
+                <p>Instalace proběhla z oficiálního zdrojového kódu Asterisk 24.</p>
+
+                <h3>1. Instalace závislostí a Asterisk</h3>
+                <code>apt update <br>
 apt install build-essential libssl-dev libxml2-dev libjansson-dev uuid-dev libedit-dev libsrtp2-dev pkg-config wget tar -y <br>
 cd /usr/src <br>
 wget https://downloads.asterisk.org/pub/telephony/asterisk/asterisk-24-current.tar.gz <br>
@@ -68,12 +79,12 @@ cd asterisk-24*/ <br>
 contrib/scripts/install_prereq install <br>
 ./configure <br></code>
 
-            <h3>2. Nastavení Asterisk PBX pro TLS a SRTP</h3>
-            <code>make menuselect <br>
+                <h3>2. Nastavení Asterisk PBX pro TLS a SRTP</h3>
+                <code>make menuselect <br>
 menuselect/menuselect --enable res_pjsip --enable res_srtp menuselect.makeopts</code>
 
-            <h3>3. Kompilace Asterisk PBX po nastavení TLS a SRTP</h3>
-            <code>make -j4 <br>
+                <h3>3. Kompilace Asterisk PBX po nastavení TLS a SRTP</h3>
+                <code>make -j4 <br>
 make install <br>
 make samples <br>
 
@@ -83,21 +94,21 @@ ls /etc/asterisk/pjsip.conf <br>
 make config <br>
 systemctl enable asterisk <br>
 systemctl start asterisk <br></code>
-        </section>
+            </section>
 
-        <!-- VYTVÁŘENÍ KLÍČŮ -->
-        <section>
-            <h2 id="klice">Vytváření klíčů a uživatelů pro Asterisk PBX</h2>
-            
-            <h3>Inicializace adresáře a oprávnění</h3>
-            <code>mkdir -p /etc/asterisk/keys <br>
+            <!-- VYTVÁŘENÍ KLÍČŮ -->
+            <section>
+                <h2 id="klice">Vytváření klíčů a uživatelů pro Asterisk PBX</h2>
+
+                <h3>Inicializace adresáře a oprávnění</h3>
+                <code>mkdir -p /etc/asterisk/keys <br>
 cd /etc/asterisk/keys <br>
 useradd -r -d /var/lib/asterisk -s /usr/sbin/nologin asterisk <br>
 echo 'AST_USER="asterisk"' >> /etc/default/asterisk <br>
 echo 'AST_GROUP="asterisk"' >> /etc/default/asterisk <br></code>
 
-            <h3>Generování certifikátů</h3>
-            <code>openssl req -x509 -newkey rsa:2048 -nodes -keyout pbxa.key -out pbxa.crt -days 3650 -subj "/C=CZ/ST=CZ/L=Home/O=PBX/OU=PBXA/CN=pbx-a" <br>
+                <h3>Generování certifikátů</h3>
+                <code>openssl req -x509 -newkey rsa:2048 -nodes -keyout pbxa.key -out pbxa.crt -days 3650 -subj "/C=CZ/ST=CZ/L=Home/O=PBX/OU=PBXA/CN=pbx-a" <br>
 chmod 600 pbxa.key <br>
 chown asterisk:asterisk pbxa.* <br>
 
@@ -105,49 +116,49 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout pbxb.key -out pbxb.crt -days 3
 chmod 600 pbxb.key <br>
 chown asterisk:asterisk pbxb.* <br></code>
 
-            <div class="gallery gallery-two">
-                <figure>
-                    <img src="img/PBXA_Asterix_KEYS.png" alt="Klíče na PBXA">
-                    <figcaption>Klíče na PBX A</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/PBXB_Asterix_KEYS.png" alt="Klíče na PBXB">
-                    <figcaption>Klíče na PBX B</figcaption>
-                </figure>
-            </div>
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/PBXA_Asterix_KEYS.png" alt="Klíče na PBXA">
+                        <figcaption>Klíče na PBX A</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_Asterix_KEYS.png" alt="Klíče na PBXB">
+                        <figcaption>Klíče na PBX B</figcaption>
+                    </figure>
+                </div>
 
-            <h3>Přesunutí klíčů na protější servery</h3>
-            
-            <div class="subsection">
-                <h4>Z PBX A → PBX B:</h4>
-                <code>scp /etc/asterisk/keys/pbxa.crt rficek@192.168.245.6:/home/rficek/certs <br>
+                <h3>Přesunutí klíčů na protější servery</h3>
+
+                <div class="subsection">
+                    <h4>Z PBX A → PBX B:</h4>
+                    <code>scp /etc/asterisk/keys/pbxa.crt rficek@192.168.245.6:/home/rficek/certs <br>
 mv /home/rficek/certs/pbxa.crt /etc/asterisk/keys/ <br>
 chown asterisk:asterisk /etc/asterisk/keys/pbxa.crt <br>
 chmod 644 /etc/asterisk/keys/pbxa.crt</code>
-            </div>
+                </div>
 
-            <div class="subsection">
-                <h4>Z PBX B → PBX A:</h4>
-                <code>scp /etc/asterisk/keys/pbxb.crt rficek@192.168.245.5:/home/rficek/certs <br>
+                <div class="subsection">
+                    <h4>Z PBX B → PBX A:</h4>
+                    <code>scp /etc/asterisk/keys/pbxb.crt rficek@192.168.245.5:/home/rficek/certs <br>
 mv /home/rficek/certs/pbxb.crt /etc/asterisk/keys/ <br>
 chown asterisk:asterisk /etc/asterisk/keys/pbxb.crt <br>
 chmod 644 /etc/asterisk/keys/pbxb.crt <br></code>
-            </div>
+                </div>
 
-            <h3>Nastavení oprávnění</h3>
-            <code>sudo chown asterisk:asterisk /etc/asterisk/keys/*.crt <br>
+                <h3>Nastavení oprávnění</h3>
+                <code>sudo chown asterisk:asterisk /etc/asterisk/keys/*.crt <br>
 sudo chmod 644 /etc/asterisk/keys/*.crt <br></code>
-        </section>
+            </section>
 
-        <!-- KONFIGURACE PJSIP -->
-        <section>
-            <h2 id="pjsip">Konfigurace PJSIP (TLS + trunk)</h2>
-            
-            <h3>1. TLS transport</h3>
-            
-            <div class="subsection">
-                <h4>PBX A – /etc/asterisk/pjsip.conf</h4>
-                <code>[transport-tls]<br>
+            <!-- KONFIGURACE PJSIP -->
+            <section>
+                <h2 id="pjsip">Konfigurace PJSIP (TLS + trunk)</h2>
+
+                <h3>1. TLS transport</h3>
+
+                <div class="subsection">
+                    <h4>PBX A – /etc/asterisk/pjsip.conf</h4>
+                    <code>[transport-tls]<br>
 type=transport <br>
 protocol=tls <br>
 bind=192.168.245.5:5061 <br>
@@ -156,11 +167,11 @@ cert_file=/etc/asterisk/keys/pbxa.crt <br>
 priv_key_file=/etc/asterisk/keys/pbxa.key <br>
 verify_client=no <br>
 require_client_cert=no</code>
-            </div>
+                </div>
 
-            <div class="subsection">
-                <h4>PBX B – /etc/asterisk/pjsip.conf</h4>
-                <code>[transport-tls]<br>
+                <div class="subsection">
+                    <h4>PBX B – /etc/asterisk/pjsip.conf</h4>
+                    <code>[transport-tls]<br>
 type=transport <br>
 protocol=tls <br>
 bind=192.168.245.6:5061 <br>
@@ -169,24 +180,24 @@ cert_file=/etc/asterisk/keys/pbxb.crt <br>
 priv_key_file=/etc/asterisk/keys/pbxb.key <br>
 verify_client=no <br>
 require_client_cert=no</code>
-            </div>
+                </div>
 
-            <div class="gallery gallery-two">
-                <figure>
-                    <img src="img/PBXA_IP.png" alt="IP konfigurace PBXA">
-                    <figcaption>IP konfigurace PBX A</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/PBXB_IP.png" alt="IP konfigurace PBXB">
-                    <figcaption>IP konfigurace PBX B</figcaption>
-                </figure>
-            </div>
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/PBXA_IP.png" alt="IP konfigurace PBXA">
+                        <figcaption>IP konfigurace PBX A</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_IP.png" alt="IP konfigurace PBXB">
+                        <figcaption>IP konfigurace PBX B</figcaption>
+                    </figure>
+                </div>
 
-            <h3>2. Konfigurace trunků</h3>
-            
-            <div class="subsection">
-                <h4>PBX A → PBX B</h4>
-                <code>[pbxb-trunk]<br>
+                <h3>2. Konfigurace trunků</h3>
+
+                <div class="subsection">
+                    <h4>PBX A → PBX B</h4>
+                    <code>[pbxb-trunk]<br>
 type=endpoint <br>
 transport=transport-tls <br>
 context=from-internal <br>
@@ -211,11 +222,11 @@ password=1234 <br>
 type=identify <br>
 endpoint=pbxb-trunk <br>
 match=192.168.245.6 <br></code>
-            </div>
+                </div>
 
-            <div class="subsection">
-                <h4>PBX B → PBX A</h4>
-                <code>[pbxa-trunk]<br>
+                <div class="subsection">
+                    <h4>PBX B → PBX A</h4>
+                    <code>[pbxa-trunk]<br>
 type=endpoint <br>
 transport=transport-tls <br>
 context=from-internal <br>
@@ -240,34 +251,30 @@ password=1234 <br>
 type=identify <br>
 endpoint=pbxa-trunk <br>
 match=192.168.245.5 <br></code>
-            </div>
+                </div>
 
-            <h3>3. Restart Asterisk</h3>
-            <code>systemctl restart asterisk
+                <h3>3. Restart Asterisk</h3>
+                <code>systemctl restart asterisk
 asterisk -rx "pjsip reload"</code>
-        </section>
+            </section>
 
-        <!-- VYTVÁŘENÍ UŽIVATELŮ -->
-        <section>
-            <h2 id="uzivatele">Vytváření uživatelů</h2>
-            
-            <div class="subsection">
-                <h4>PBX A – Uživatel 1001</h4>
-<code>[transport-udp] <br>
-type=transport <br>
-protocol=udp <br>
-bind=192.168.245.5:5060 <br>
+            <!-- VYTVÁŘENÍ UŽIVATELŮ -->
+            <section>
+                <h2 id="uzivatele">Vytváření uživatelů</h2>
 
-[1001]
+                <div class="subsection">
+                    <h4>PBX A – Uživatel 1001</h4>
+                    <code>
+[1001] <br>
 type=endpoint <br>
-transport=transport-udp <br>
+transport=transport-tls <br>
 context=from-internal <br>
 disallow=all <br>
 allow=ulaw,alaw <br>
 auth=1001 <br>
 aors=1001 <br>
 
-media_encryption=dtls <br>
+media_encryption=sdes <br>
 use_avpf=no <br>
 dtls_auto_generate_cert=yes <br>
 dtls_verify=fingerprint <br>
@@ -284,25 +291,21 @@ password=1234 <br>
 [1001]
 type=aor <br>
 max_contacts=1 <br></code>
-            </div>
+                </div>
 
-            <div class="subsection">
-                <h4>PBX B – Uživatel 2001</h4>
-                <code>[transport-udp] <br>
-type=transport <br>
-protocol=udp <br>
-bind=192.168.245.6:5060 <br>
-
+                <div class="subsection">
+                    <h4>PBX B – Uživatel 2001</h4>
+                    <code>
 [2001]
 type=endpoint <br>
-transport=transport-udp <br>
+transport=transport-tls <br>
 context=from-internal <br>
 disallow=all <br>
 allow=ulaw,alaw <br>
 auth=2001 <br>
 aors=2001 <br>
 
-media_encryption=dtls <br>
+media_encryption=sdes <br>
 use_avpf=no <br>
 dtls_auto_generate_cert=yes <br>
 dtls_verify=fingerprint <br>
@@ -319,61 +322,116 @@ password=1234 <br>
 [2001] <br>
 type=aor <br>
 max_contacts=1 <br></code>
-            </div>
-        </section>
+                </div>
+            </section>
 
 
-        <!-- OVĚŘENÍ FUNKČNOSTI -->
-        <section>
-            <h2 id="overeni">Ověření funkčnosti</h2>
-            
-            <p>Po restartu Asterisk byly zkontrolovány všechny části šifrované komunikace.</p>
-            
-            <h3>Kontrolní příkazy</h3>
-            <code>/usr/sbin/asterisk -rx "pjsip show endpoints" <br>
+            <!-- OVĚŘENÍ FUNKČNOSTI -->
+            <section>
+                <h2 id="overeni">Ověření funkčnosti</h2>
+
+                <p>Po restartu Asterisk byly zkontrolovány všechny části šifrované komunikace.</p>
+
+                <h3>Kontrolní příkazy</h3>
+                <code>/usr/sbin/asterisk -rx "pjsip show endpoints" <br>
 /usr/sbin/asterisk -rx "pjsip show transport transport-tls" <br>
 /usr/sbin/asterisk -rx "pjsip reload" <br>
-/usr/sbin/asterisk -rx "dialplan show from-internal" <br>+</code>
+/usr/sbin/asterisk -rx "dialplan show from-internal" <br>
+/usr/sbin/asterisk -rx "pjsip show contacts" <br>
+</code>
 
-            <div class="gallery gallery-two">
-                <figure>
-                    <img src="img/PBXA_config_endpoint_and_transport.png" alt="Konfigurace Asterisk PBXA endpoint a transport">
-                    <figcaption>PBX A - endpoint a transport</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/PBXA_config_dialplan_realod.png" alt="Konfigurace Asterisk PBXA dialplan reload">
-                    <figcaption>PBX A - dialplan reload</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/PBXB_config_endpoint_and_transport.png" alt="Konfigurace Asterisk PBXB endpoint a transport">
-                    <figcaption>PBX B - endpoint a transport</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/PBXB_config_dialplan_realod.png" alt="Konfigurace Asterisk PBXB dialplan reload">
-                    <figcaption>PBX B - dialplan reload</figcaption>
-                </figure>
-            </div>
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/PBXA_config_endpoint_and_transport.png"
+                            alt="Konfigurace Asterisk PBXA endpoint a transport">
+                        <figcaption>PBX A - endpoint a transport</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXA_config_dialplan_realod.png" alt="Konfigurace Asterisk PBXA dialplan reload">
+                        <figcaption>PBX A - dialplan reload</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_config_endpoint_and_transport.png"
+                            alt="Konfigurace Asterisk PBXB endpoint a transport">
+                        <figcaption>PBX B - endpoint a transport</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_config_dialplan_realod.png" alt="Konfigurace Asterisk PBXB dialplan reload">
+                        <figcaption>PBX B - dialplan reload</figcaption>
+                    </figure>
+                </div>
 
-            <h3>Demonstrace funkčnosti</h3>
-            <div class="gallery gallery-two">
-                <figure>
-                    <img src="img/call2001.png" alt="Demonstrace hovoru na PBX A">
-                    <figcaption>Demonstrace hovoru na PBX A</figcaption>
-                </figure>
-                <figure>
-                    <img src="img/call1001.png" alt="Demonstrace hovoru na PBX B">
-                    <figcaption>Demonstrace hovoru na PBX B</figcaption>
-                </figure>
-            </div>
-        </section>
+                <h3>Demonstrace funkčnosti</h3>
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/call2001.png" alt="Demonstrace hovoru na PBX A">
+                        <figcaption>Demonstrace hovoru na PBX A</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/call1001.png" alt="Demonstrace hovoru na PBX B">
+                        <figcaption>Demonstrace hovoru na PBX B</figcaption>
+                    </figure>
+                </div>
+            </section>
 
-        <!-- ZÁVĚR -->
-        <section>
-            <h2 id="zaver">Závěr</h2>
-            <p>Projekt úspěšně demonstruje implementaci bezpečné komunikace mezi dvěmi Asterisk PBX ústřednami pomocí moderních šifrovacích protokolů. Využití TLS pro signalizaci a SRTP pro media stream zajišťuje ochranu citlivých telefonních rozhovorů před odposloucháváním.</p>
-            <p>Konfigurace umožňuje bezpečné propojení více poboček a zabezpečené služby VoIP v korporátním prostředí. Certifikáty s dobou platnosti 10 let (3650 dní) poskytují dostatečnou bezpečnost, přičemž je v budoucnu možné jejich aktualizaci bez přerušení služby.</p>
-            <p>Tento přístup je ideální pro organizace, které vyžadují vysokou úroveň bezpečnosti v telekomunikacích a potřebují komunikovat mezi více pobočkami bezpečně a spolehlivě.</p>
-        </section>
+            <section>
+                <h2 id="microsip">Nastaveni MicroSIP</h2>
+
+                <p>
+                    Pro správné fungování komunikace přes SIP klienta MicroSIP je nutné nakonfigurovat účet s odpovídajícími údaji pro PBX A nebo PBX B.
+                </p>
+
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/PBXA_microsip.png" alt="Nastavení MicroSIP na PBX A">
+                        <figcaption>PBX A – nastavení MicroSIP</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_microsip.png" alt="Nastavení MicroSIP na PBX B">
+                        <figcaption>PBX B – nastavení MicroSIP</figcaption>
+                    </figure>
+                </div>
+            </section>
+
+
+            <section>
+                <h2 id="overeni-tls">Zachycení a ověření komunikace</h2>
+
+                <p>
+                    Byla provedena analýza síťové komunikace mezi ústřednami PBX A a PBX B.
+                    Pro zachycení paketů byl použit nástroj tcpdump a následná analýza
+                    proběhla v programu Wireshark. Záznam umožňuje ověřit průběh
+                    komunikace prostřednictvím šifrovaného protokolu TLS.
+                </p>
+
+                <h3>Kontrolní příkaz</h3>
+                <code>tcpdump -ni any -s 0 -w /home/rficek/pbx-tls.pcap 'tcp port 5061'</code>
+
+                <div class="gallery gallery-two">
+                    <figure>
+                        <img src="img/PBXA_pcap.png" alt="Zachycená TLS komunikace na PBX A">
+                        <figcaption>PBX A – zachycená TLS komunikace</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="img/PBXB_pcap.png" alt="Zachycená TLS komunikace na PBX B">
+                        <figcaption>PBX B – zachycená TLS komunikace</figcaption>
+                    </figure>
+                </div>
+            </section>
+
+
+            <!-- ZÁVĚR -->
+            <section>
+                <h2 id="zaver">Závěr</h2>
+                <p>Projekt úspěšně demonstruje implementaci bezpečné komunikace mezi dvěmi Asterisk PBX ústřednami
+                    pomocí moderních šifrovacích protokolů. Využití TLS pro signalizaci a SRTP pro media stream
+                    zajišťuje ochranu citlivých telefonních rozhovorů před odposloucháváním.</p>
+                <p>Konfigurace umožňuje bezpečné propojení více poboček a zabezpečené služby VoIP v korporátním
+                    prostředí. Certifikáty s dobou platnosti 10 let (3650 dní) poskytují dostatečnou bezpečnost, přičemž
+                    je v budoucnu možné jejich aktualizaci bez přerušení služby.</p>
+                <p>Tento přístup je ideální pro organizace, které vyžadují vysokou úroveň bezpečnosti v telekomunikacích
+                    a potřebují komunikovat mezi více pobočkami bezpečně a spolehlivě.</p>
+            </section>
 
         </main>
     </div>
@@ -418,4 +476,5 @@ max_contacts=1 <br></code>
         });
     </script>
 </body>
+
 </html>
